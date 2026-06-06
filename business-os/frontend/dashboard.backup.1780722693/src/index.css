@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { @apply border-gray-800; }
+  body {
+    @apply bg-gray-950 text-gray-100 antialiased font-sans;
+    background-image: radial-gradient(ellipse at 50% 0%, rgba(14, 116, 144, 0.05) 0%, transparent 60%);
+  }
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: #1f2937; }
+::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #6b7280; }
