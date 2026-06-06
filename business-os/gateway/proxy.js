@@ -14,6 +14,8 @@ const proxyConfigs = [
   { prefix: '/api/payment', target: 'http://localhost:8122' },
   // Open Design — AI Design Generation Engine
   { prefix: '/api/design', target: 'http://localhost:7456' },
+  // TikTok AI Bridge — Multi-tenant RAG Service
+  { prefix: '/api/rag', target: 'http://localhost:8188' },
 ];
 
 const proxyMiddlewares = proxyConfigs.map((cfg) => ({

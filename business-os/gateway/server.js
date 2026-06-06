@@ -83,7 +83,7 @@ app.use(apiLimiter);
 
 // --- JWT authentication (skip /health + frontend only) ---
 app.use((req, res, next) => {
-  if (req.path === '/health' || req.path.startsWith('/dashboard') || req.path.startsWith('/editor')) {
+  if (req.path === '/health' || req.path.startsWith('/dashboard') || req.path.startsWith('/editor') || req.path.startsWith('/api/rag')) {
     return next();
   }
   authMiddleware(req, res, next);
