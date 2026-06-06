@@ -1,6 +1,5 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import useAuthStore from './store/auth';
 import useAppStore from './store/app';
 
 import AppLayout from './layouts/AppLayout';
@@ -20,13 +19,13 @@ import Payment from './pages/Payment';
 import Settings from './pages/Settings';
 
 function ProtectedRoute({ children }) {
-  const { token } = useAuthStore();
+  const token = localStorage.getItem('bos_token');
   if (!token) return <Navigate to="/" replace />;
   return children;
 }
 
 function PublicRoute({ children }) {
-  const { token } = useAuthStore();
+  const token = localStorage.getItem('bos_token');
   if (token) return <Navigate to="/app" replace />;
   return children;
 }
