@@ -16,11 +16,14 @@ const proxyConfigs = [
   { prefix: '/api/design', target: 'http://localhost:7456' },
   // TikTok AI Bridge — Multi-tenant RAG Service
   { prefix: '/api/rag', target: 'http://localhost:8188' },
+  // bos-live-stream — AI Live Streaming Module
+  { prefix: '/api/live', target: 'http://localhost:8191', rewrite: true },
 ];
 
 const proxyMiddlewares = proxyConfigs.map((cfg) => ({
   prefix: cfg.prefix,
   target: cfg.target,
+  rewrite: cfg.rewrite === true,
   middleware: createProxyMiddleware({
     target: cfg.target,
     changeOrigin: true,
@@ -54,7 +57,12 @@ const proxyMiddlewares = proxyConfigs.map((cfg) => ({
 function getProxyMiddleware(req) {
   const matched = proxyMiddlewares.find((p) => req.path.startsWith(p.prefix));
   if (matched) {
-    req.url = req.originalUrl;
+    if (matched.rewrite) {
+      // Strip prefix so /api/live/health → /health on target
+      req.url = req.originalUrl.slice(matched.prefix.length) || '/';
+    } else {
+      req.url = req.originalUrl;
+    }
     return matched.middleware;
   }
   return null;
