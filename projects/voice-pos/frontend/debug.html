@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="th">
+<head><meta charset="UTF-8"><title>Voice Test</title></head>
+<body style="font-family:sans-serif;background:#111;color:#eee;padding:40px;max-width:500px;margin:auto">
+  <h1 style="color:#33ff99">🔬 Voice Gateway Debug</h1>
+  
+  <h3>1. SpeechRecognition Support</h3>
+  <div id="srCheck">กำลังตรวจสอบ...</div>
+
+  <h3>2. Microphone Test</h3>
+  <button id="micBtn" style="padding:20px 40px;font-size:20px;background:#33ff99;border:none;border-radius:12px;cursor:pointer">
+    🎤 กดเพื่อทดสอบไมค์
+  </button>
+  <div id="micResult" style="margin-top:10px;padding:10px;background:#222;border-radius:8px;min-height:30px"></div>
+
+  <h3>3. Backend Test</h3>
+  <button id="apiBtn" style="padding:12px 24px;background:#ffaa33;border:none;border-radius:8px;cursor:pointer">
+    📡 ทดสอบ Backend API
+  </button>
+  <div id="apiResult" style="margin-top:10px;padding:10px;background:#222;border-radius:8px;min-height:30px"></div>
+
+  <h3>4. TTS Test</h3>
+  <button id="ttsBtn" style="padding:12px 24px;background:#4499ff;border:none;border-radius:8px;cursor:pointer">
+    🔊 ทดสอบ TTS
+  </button>
+  <div id="ttsResult" style="margin-top:10px;padding:10px;background:#222;border-radius:8px;min-height:30px"></div>
+
+  <h3>5. Browser Info</h3>
+  <pre id="browserInfo" style="background:#222;padding:10px;border-radius:8px;font-size:12px"></pre>
+
+  <script>
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition
+    var log = function(id, msg, color) {
+      var el = document.getElementById(id)
+      el.innerHTML += '<div style="color:' + (color||'#eee') + '">' + msg + '</div>'
+      el.scrollTop = el.scrollHeight
+    }
+    
+    // 1. Check SpeechRecognition
+    if (SR) {
+      document.getElementById('srCheck').innerHTML = '✅ <b>SpeechRecognition</b> supported'
+    } else {
+      document.getElementById('srCheck').innerHTML = '❌ <b>SpeechRecognition</b> NOT supported'
+    }
+
+    // 2. Mic test
+    document.getElementById('micBtn').onclick = function() {
+      if (!SR) { log('micResult', '❌ SpeechRecognition not available', '#ff4444'); return }
+      var r = new SR()
+      r.lang = 'th-TH'
+      r.continuous = false
+      r.interimResults = false
+      
+      r.onstart = function() {
+        log('micResult', '🎤 กำลังฟัง... พูดอะไรก็ได้', '#33ff99')
+      }
+      r.onerror = function(e) {
+        log('micResult', '❌ Error: ' + e.error, '#ff4444')
+        if (e.error === 'not-allowed') {
+          log('micResult', '💡 ไปที่ Settings → Privacy → Microphone → อนุญาตไซต์นี้', '#ffaa33')
+        }
+      }
+      r.onresult = function(e) {
+        var text = e.results[0][0].transcript
+        log('micResult', '✅ ได้ยิน: "' + text + '"', '#33ff99')
+      }
+      r.onend = function() {
+        log('micResult', '⏹ การฟังสิ้นสุดลง', '#888')
+      }
+      
+      try {
+        r.start()
+      } catch(e) {
+        log('micResult', '❌ start failed: ' + e.message, '#ff4444')
+      }
+    }
+
+    // 3. Backend test
+    document.getElementById('apiBtn').onclick = function() {
+      log('apiResult', '⏳ กำลังส่ง...', '#888')
+      fetch('/api/voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'สวัสดี' })
+      })
+      .then(function(r) { return r.json() })
+      .then(function(d) {
+        log('apiResult', '✅ Response: ' + JSON.stringify(d), '#33ff99')
+      })
+      .catch(function(e) {
+        log('apiResult', '❌ Error: ' + e.message, '#ff4444')
+      })
+    }
+
+    // 4. TTS test
+    document.getElementById('ttsBtn').onclick = function() {
+      if (!window.speechSynthesis) {
+        log('ttsResult', '❌ SpeechSynthesis not available', '#ff4444')
+        return
+      }
+      var u = new SpeechSynthesisUtterance('สวัสดีครับ ทดสอบเสียง')
+      u.lang = 'th-TH'
+      u.onstart = function() { log('ttsResult', '🔊 กำลังพูด...', '#4499ff') }
+      u.onend = function() { log('ttsResult', '✅ พูดเสร็จแล้ว', '#33ff99') }
+      u.onerror = function(e) { log('ttsResult', '❌ TTS Error: ' + e.error, '#ff4444') }
+      window.speechSynthesis.speak(u)
+    }
+
+    // 5. Browser info
+    document.getElementById('browserInfo').textContent = 
+      'User Agent: ' + navigator.userAgent + '\n' +
+      'Secure Context: ' + (window.isSecureContext ? '✅ Yes' : '❌ No') + '\n' +
+      'Protocol: ' + location.protocol + '\n' +
+      'Host: ' + location.host + '\n' +
+      'SpeechRecognition: ' + (SR ? '✅' : '❌') + '\n' +
+      'SpeechSynthesis: ' + (window.speechSynthesis ? '✅' : '❌')
+  </script>
+</body>
+</html>

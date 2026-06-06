@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice Gateway — OpenClaw</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      color: #33ff99;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #888;
+      margin-top: -16px;
+    }
+
+    /* Wake Indicator */
+    .wake-bar {
+      width: 100%;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: #0a2a1a;
+      border: 1px solid #1a4a2a;
+      border-radius: 20px;
+      font-size: 12px;
+      color: #33ff99;
+    }
+    .wake-bar.show { display: flex; }
+    .wake-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #33ff99;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    .wake-dot.triggered {
+      background: #ffaa33;
+      animation: none;
+      box-shadow: 0 0 10px #ffaa33;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+
+    /* Push-to-Talk + Buttons */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .ptt-btn {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 3px solid #333;
+      background: #1a1a1a;
+      color: #fff;
+      font-size: 36px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .ptt-btn:hover { border-color: #555; }
+    .ptt-btn:active, .ptt-btn.listening {
+      background: #33ff99;
+      border-color: #33ff99;
+      color: #0f0f0f;
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(51, 255, 153, 0.3);
+    }
+    .ptt-btn.processing {
+      background: #ffaa33;
+      border-color: #ffaa33;
+      color: #0f0f0f;
+      cursor: not-allowed;
+    }
+    .ptt-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .wake-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2px solid #2a5a3a;
+      background: #0a1a0a;
+      color: #33ff99;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wake-btn:hover {
+      border-color: #33ff99;
+      background: #0a2a1a;
+    }
+    .wake-btn.active {
+      background: #33ff99;
+      color: #0f0f0f;
+      border-color: #33ff99;
+      box-shadow: 0 0 15px rgba(51, 255, 153, 0.4);
+    }
+
+    .status {
+      font-size: 13px;
+      color: #888;
+      min-height: 20px;
+      text-align: center;
+    }
+    .status.active { color: #33ff99; }
+    .status.error { color: #ff4444; }
+
+    .box {
+      width: 100%;
+      background: #1a1a1a;
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid #2a2a2a;
+    }
+    .box-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    .box-content {
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 24px;
+      word-wrap: break-word;
+    }
+    .box-content.placeholder {
+      color: #555;
+      font-style: italic;
+    }
+    .response-box .box-content {
+      color: #33ff99;
+    }
+
+    .error-msg {
+      background: #2a0000;
+      border: 1px solid #441111;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #ff6666;
+      width: 100%;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    .hint {
+      font-size: 12px;
+      color: #555;
+      text-align: center;
+      line-height: 1.6;
+    }
+    .hint kbd {
+      background: #2a2a2a;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎙️ OpenClaw Voice</h1>
+    <p class="subtitle">กดค้างแล้วพูด — หรือเปิด Wake Mode</p>
+
+    <!-- Wake Indicator -->
+    <div class="wake-bar" id="wakeIndicator">
+      <div class="wake-dot" id="wakeDot"></div>
+      <span>คอยฟัง "OpenClaw" อยู่...</span>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-row">
+      <button class="ptt-btn" id="pttBtn">🎤</button>
+      <button class="wake-btn" id="wakeToggle">🎧</button>
+    </div>
+
+    <div class="status" id="status">กดปุ่มเพื่อพูด หรือเปิด Wake Mode</div>
+
+    <div class="box">
+      <div class="box-label">คุณพูด</div>
+      <div class="box-content placeholder" id="transcript">กดปุ่มหรือพูด "OpenClaw"...</div>
+    </div>
+
+    <div class="box response-box">
+      <div class="box-label">OpenClaw</div>
+      <div class="box-content placeholder" id="response">รอ...</div>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <p class="hint">
+      🎤 กดค้าง → พูด → ปล่อย<br>
+      🎧 กด <kbd>Wake</kbd> → พูด <kbd>"OpenClaw"</kbd> → ตามด้วยคำสั่ง<br>
+      ⌨️ กด <kbd>Space</kbd> ค้างเพื่อพูด
+    </p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
